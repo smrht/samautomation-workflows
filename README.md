@@ -14,9 +14,11 @@ Export an inactive workflow from n8n and remove credentials and personal data. A
 
 After changing a node or upgrading n8n, run the same three events again and compare the results. A structural check does not prove that an external service accepted a request; verify that separately in the test execution.
 
-## Need an importable starting point?
+## Try a concrete data check
 
-The optional [n8n Workflow Vault](https://samautomation.work/workflow-vault/?utm_source=chatgpt&utm_medium=plugin_readme&utm_campaign=samautomation_workflows) offers a Starter pack with 12 workflow JSON files for €29, or all 24 in the €79 Agency pack. Both are one-time purchases. Check the included workflows and setup requirements before buying. The plugin and its checker remain free to use on your own workflows.
+The included [stalled-parcel example](skills/n8n-workflow-check/assets/stalled-parcels.json) accepts a synthetic order list and a reference date. It selects shipped orders with a tracking scan at least five days old. Open Example input, run it manually and inspect Process data: the sample returns one alert for order-1, eight days since its scan.
+
+This example was executed in isolated n8n 2.16.0. It has no network calls, credentials or automatic trigger. It does not retrieve orders, query a carrier or send customers messages. Replace the sample only after checking its output; real shop integrations require separate configuration and authorization.
 
 Run the local regression checks:
 

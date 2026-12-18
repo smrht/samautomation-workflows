@@ -1,0 +1,78 @@
+{
+  "name": "SamAutomation \u2014 Flag stalled parcels from tracking data",
+  "nodes": [
+    {
+      "id": "manual",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "input",
+      "name": "Example input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        300
+      ],
+      "parameters": {
+        "jsCode": "return [{json: {\n  \"as_of\": \"2026-12-18T12:00:00Z\",\n  \"threshold_days\": 5,\n  \"orders\": [\n    {\n      \"id\": \"order-1\",\n      \"status\": \"shipped\",\n      \"last_scan\": \"2026-12-10T12:00:00Z\"\n    },\n    {\n      \"id\": \"order-2\",\n      \"status\": \"delivered\",\n      \"last_scan\": \"2026-12-10T12:00:00Z\"\n    },\n    {\n      \"id\": \"order-3\",\n      \"status\": \"shipped\",\n      \"last_scan\": \"2026-12-17T12:00:00Z\"\n    }\n  ]\n}}];"
+      },
+      "notesInFlow": true,
+      "notes": "Replace this synthetic example with your own input after testing. No credentials."
+    },
+    {
+      "id": "process",
+      "name": "Process data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const d = $input.first().json;\nif (!d || typeof d !== 'object' || Array.isArray(d)) throw Error('Input must be an object');\nfunction rows(v,n) { if (!Array.isArray(v)) throw Error(n+' must be an array'); return v; }\nfunction str(v,n) { if (typeof v !== 'string' || !v.trim()) throw Error(n+' must be nonempty text'); return v.trim(); }\nfunction number(v,n) { if (typeof v !== 'number' || !Number.isFinite(v)) throw Error(n+' must be a finite number'); return v; }\nfunction nonnegative(v,n) { number(v,n); if(v<0) throw Error(n+' must be nonnegative'); return v; }\nfunction positive(v,n) { number(v,n); if(v<=0) throw Error(n+' must be positive'); return v; }\nfunction integer(v,n,min) { number(v,n); if(!Number.isSafeInteger(v)||v<min) throw Error(n+' must be an integer >= '+min); return v; }\nfunction date(v,n) { str(v,n); if(!/^\\d{4}-\\d{2}-\\d{2}(?:T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2}))?$/.test(v)) throw Error(n+' must be an ISO date or timestamp'); const t=Date.parse(v); if(!Number.isFinite(t)||new Date(v.slice(0,10)).toISOString().slice(0,10)!==v.slice(0,10)) throw Error(n+' is invalid'); return t; }\nfunction currency(v) { const c=str(v,'currency').toUpperCase(); if(!/^[A-Z]{3}$/.test(c)) throw Error('Use a three-letter currency'); return c; }\nfunction result(value) {\n  function check(v, cents=false) {\n    if(typeof v==='number' && (!Number.isFinite(v) || (cents && !Number.isSafeInteger(v)))) throw Error('Result exceeds numeric precision');\n    if(v && typeof v==='object') for(const [key,item] of Object.entries(v)) check(item, cents || /_cents(?:_by_currency)?$/.test(key));\n  }\n  check(value); return [{json:value}];\n}\n\nconst now=date(d.as_of,'as_of'),threshold=positive(d.threshold_days,'threshold_days'),alerts=[],seen=new Set();\nfor(const x of rows(d.orders,'orders')){const id=str(x.id,'order id');if(seen.has(id)||x.status!=='shipped')continue;seen.add(id);const scanned=date(x.last_scan,'last_scan');if(scanned>now)throw Error('Scan is in the future');const days=(now-scanned)/86400000;if(days>=threshold)alerts.push({id,days_since_scan:Math.floor(days)});}\nreturn result({alerts,count:alerts.length});"
+      },
+      "notesInFlow": true,
+      "notes": "Selects shipped orders whose latest supplied tracking scan is older than the chosen threshold.\n\nDoes not fetch shop orders or carrier scans and does not send customers messages."
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Example input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Example input": {
+      "main": [
+        [
+          {
+            "node": "Process data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "summary": "Selects shipped orders whose latest supplied tracking scan is older than the chosen threshold.",
+    "limitations": "Does not fetch shop orders or carrier scans and does not send customers messages."
+  }
+}

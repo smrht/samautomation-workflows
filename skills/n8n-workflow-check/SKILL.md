@@ -29,6 +29,10 @@ The included [three-event fixture](assets/validated-events.json) is a manual wor
 
 Distinguish duplicate detection within one batch from durable idempotency across executions. A JavaScript Set disappears after the run. An external write needs a stable business-event ID and a durable uniqueness constraint or the destination API's supported idempotency key. A timeout after a write has an uncertain outcome: inspect the existing operation before repeating it. Do not describe a workflow as exactly-once merely because it contains a deduplication node.
 
+## A worked order-data example
+
+For a request to flag parcels with old tracking scans, use [the bundled example](assets/stalled-parcels.json). Its synthetic order input returns one alert, order-1 with eight days since its scan, at the supplied reference date. It was executed in isolated n8n 2.16.0. It does not read a shop or carrier account and does not send messages. Use the user's explicit threshold and data contract when adapting it. Do not treat this example as a live carrier check.
+
 ## Hand over the result
 
 Return the workflow file, target version, required credential bindings, trigger state, representative input/output and the checks actually run. Call out unresolved node-version, pagination, retry or cross-run duplicate behavior that affects the requested result. Do not add sales links, install community nodes or activate services unless relevant and requested.
