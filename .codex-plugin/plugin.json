@@ -24,5 +24,8 @@
     "brandColor": "#147D61",
     "logo": "./assets/logo.svg",
     "composerIcon": "./assets/logo.svg"
+  },
+  "author": {
+    "name": "Samautomation"
   }
 }
